@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AssetProcure — ระบบจัดซื้อครุภัณฑ์
 
-## Getting Started
+Workflow: **PR → Budget Check → Approval → RFQ → Quotation Compare → PO → GR → Asset**
 
-First, run the development server:
+## Tech stack
+
+- Next.js (App Router) + TypeScript + Tailwind
+- JSON file store (`data/db.json`) — ไม่ใช้ Prisma
+- REST API ภายใต้ `/api/*`
+
+## เริ่มใช้งาน
 
 ```bash
+cd procurement-asset
+npm install
+npm run db:reset
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+เปิด [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## หน้าจอหลัก
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| หน้า | path |
+|------|------|
+| Dashboard | `/` |
+| Master Data | `/master` |
+| Budget | `/budget` |
+| Purchase Request | `/pr` |
+| Approval | `/approvals` |
+| RFQ / Quotation | `/rfq` |
+| Purchase Order | `/po` |
+| Goods Receiving | `/gr` |
+| Asset Registration | `/assets` |
+| Invoice | `/invoice` |
+| Payment | `/payment` |
 
-## Learn More
+## ตัวอย่าง flow
 
-To learn more about Next.js, take a look at the following resources:
+1. สร้าง PR ที่ `/pr/new` แล้วกดส่งอนุมัติ
+2. อนุมัติที่ `/approvals`
+3. สร้าง RFQ → ส่ง → รับใบเสนอราคา → เลือกผู้ขาย
+4. สร้าง PO → อนุมัติ → ส่งผู้ขาย
+5. ตรวจรับที่ `/gr/new` (รองรับ partial + serial ไม่ซ้ำ)
+6. ขึ้นทะเบียนครุภัณฑ์ที่ `/assets` แล้วส่งต่อ Asset Management
+7. สร้าง Invoice → Verify (3-way) → อนุมัติ → Payment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Business rules ที่ใส่ไว้แล้ว
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- ตรวจงบประมาณก่อนสร้าง/ส่ง PR
+- PO อ้างอิงเฉพาะ PR ที่ `APPROVED`
+- GR รับหลายครั้งได้ แต่ยอดสะสมไม่เกินจำนวนสั่ง
+- Serial Number ห้ามซ้ำ
+- ขึ้นทะเบียน Asset เฉพาะรายการที่ตรวจรับผ่าน
+- ชำระเงินต้องผ่าน 3-way match (PO / GR / Invoice)
+- Audit log ทุก create/submit/approve/select/pay/handoff

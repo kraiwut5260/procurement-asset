@@ -1,69 +1,167 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/client";
+import { formatMoney, formatDate } from "@/lib/status";
+import { Card, PageHeader, StatusBadge, Table, Th, Td, EmptyState } from "@/components/ui";
+
+type Dash = {
+  pendingApproval: number;
+  prCount: { status: string; _count: number }[];
+  rfqCount: { status: string; _count: number }[];
+  poCount: { status: string; _count: number }[];
+  grCount: { status: string; _count: number }[];
+  budgets: Array<{
+    budgetCode: string;
+    budgetName: string;
+    allocatedAmount: number;
+    usedAmount: number;
+    reservedAmount: number;
+    department: { name: string };
+  }>;
+  recentPr: Array<{
+    id: number;
+    prNo: string;
+    status: string;
+    totalAmount: number;
+    prDate: string;
+    department: { name: string };
+    requestUser: { firstName: string; lastName: string };
+  }>;
+};
+
+function sumCount(rows: { _count: number }[]) {
+  return rows.reduce((s, r) => s + r._count, 0);
+}
+
+export default function DashboardPage() {
+  const [data, setData] = useState<Dash | null>(null);
+
+  useEffect(() => {
+    api<Dash>("/api/dashboard").then(setData).catch(console.error);
+  }, []);
+
+  if (!data) {
+    return <div className="text-sm text-muted">กำลังโหลด...</div>;
+  }
+
+  const cards = [
+    { label: "รออนุมัติ PR", value: data.pendingApproval, href: "/approvals" },
+    { label: "Purchase Request", value: sumCount(data.prCount), href: "/pr" },
+    { label: "RFQ", value: sumCount(data.rfqCount), href: "/rfq" },
+    { label: "Purchase Order", value: sumCount(data.poCount), href: "/po" },
+    { label: "Goods Receiving", value: sumCount(data.grCount), href: "/gr" },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div>
+      <PageHeader
+        title="แดชบอร์ดจัดซื้อครุภัณฑ์"
+        description="ติดตามสถานะ PR → Approval → RFQ → PO → GR → Asset → Invoice/Pay"
+      />
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {cards.map((c) => (
+          <Link key={c.label} href={c.href}>
+            <Card className="p-4 transition hover:border-accent">
+              <div className="text-xs text-muted">{c.label}</div>
+              <div className="mt-2 font-display text-3xl font-semibold text-foreground">
+                {c.value}
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
+      <div className="mb-6 flex flex-wrap gap-2 text-sm">
+        <Link href="/assets" className="rounded-md border border-border bg-card px-3 py-1.5 hover:border-accent">
+          Asset Registration
+        </Link>
+        <Link href="/invoice" className="rounded-md border border-border bg-card px-3 py-1.5 hover:border-accent">
+          Invoice & Payment
+        </Link>
+        <Link href="/budget" className="rounded-md border border-border bg-card px-3 py-1.5 hover:border-accent">
+          Budget
+        </Link>
+        <Link href="/master" className="rounded-md border border-border bg-card px-3 py-1.5 hover:border-accent">
+          Master Data
+        </Link>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <div className="border-b border-border px-4 py-3 font-display text-sm font-semibold">
+            งบประมาณคงเหลือ
+          </div>
+          {data.budgets.length === 0 ? (
+            <EmptyState text="ยังไม่มีข้อมูลงบประมาณ" />
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>รหัส</Th>
+                  <Th>หน่วยงาน</Th>
+                  <Th className="text-right">จัดสรร</Th>
+                  <Th className="text-right">คงเหลือ</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.budgets.map((b) => {
+                  const remain = b.allocatedAmount - b.usedAmount - b.reservedAmount;
+                  return (
+                    <tr key={b.budgetCode}>
+                      <Td>
+                        <div className="font-medium">{b.budgetCode}</div>
+                        <div className="text-xs text-muted">{b.budgetName}</div>
+                      </Td>
+                      <Td>{b.department.name}</Td>
+                      <Td className="text-right">{formatMoney(b.allocatedAmount)}</Td>
+                      <Td className="text-right font-medium">{formatMoney(remain)}</Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+
+        <Card>
+          <div className="border-b border-border px-4 py-3 font-display text-sm font-semibold">
+            PR ล่าสุด
+          </div>
+          {data.recentPr.length === 0 ? (
+            <EmptyState text="ยังไม่มีใบขอซื้อ" />
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>เลขที่</Th>
+                  <Th>หน่วยงาน</Th>
+                  <Th>สถานะ</Th>
+                  <Th className="text-right">จำนวนเงิน</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recentPr.map((pr) => (
+                  <tr key={pr.id}>
+                    <Td>
+                      <Link href={`/pr/${pr.id}`} className="text-accent hover:underline">
+                        {pr.prNo}
+                      </Link>
+                      <div className="text-xs text-muted">{formatDate(pr.prDate)}</div>
+                    </Td>
+                    <Td>{pr.department.name}</Td>
+                    <Td>
+                      <StatusBadge status={pr.status} />
+                    </Td>
+                    <Td className="text-right">{formatMoney(pr.totalAmount)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }
